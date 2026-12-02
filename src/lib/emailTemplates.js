@@ -42,20 +42,20 @@ function button(label, url) {
   return `<a href="${escapeHtml(url)}" style="display:inline-block;background:#565acf;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 24px;border-radius:8px;margin-top:16px;">${escapeHtml(label)}</a>`;
 }
 
-function passwordReset({ resetUrl }) {
+function passwordReset({ resetUrl, expiresInMinutes = 45, adminInitiated = false, studentName = '' }) {
   const html = shell(`
     <h1 style="font-size:20px;margin:0 0 12px;">Reset your password</h1>
     <p style="font-size:14px;line-height:1.6;color:#57596c;">
-      We received a request to reset the password for your ${escapeHtml(site.name)} account.
-      If you didn't request this, you can safely ignore this email.
+      ${studentName ? `Hi ${escapeHtml(studentName)}, ` : ''}      ${adminInitiated ? `An administrator at ${escapeHtml(site.name)} started a password reset for your account.` : `We received a request to reset the password for your ${escapeHtml(site.name)} account.`}
+      If you weren't expecting this, you can safely ignore this email - your password will not change.
     </p>
     ${button('Reset Password', resetUrl)}
     <p style="font-size:12px;color:#8c8da0;margin-top:20px;">
-      This link expires soon for your security. If the button doesn't work, copy and paste this URL:<br>
+      This link can be used once and expires in ${Number(expiresInMinutes)} minutes. If the button doesn't work, copy and paste this URL:<br>
       <span style="word-break:break-all;">${escapeHtml(resetUrl)}</span>
     </p>
   `);
-  const text = `Reset your ${site.name} password: ${resetUrl}\n\nIf you didn't request this, you can ignore this email.`;
+  const text = `Reset your ${site.name} password: ${resetUrl}\n\nThis link can be used once and expires in ${Number(expiresInMinutes)} minutes. If you weren't expecting this, you can ignore this email.`;
   return { subject: `Reset your ${site.name} password`, html, text };
 }
 

@@ -8,7 +8,7 @@ const { validateCourse } = require('../src/validators/course.validator');
 
 test('validateSignup rejects a short password and mismatched confirmation', () => {
   const { errors } = validateSignup({ name: 'A B', email: 'a@b.com', password: 'short', confirmPassword: 'short' });
-  assert.ok(errors.some((e) => /8 characters/.test(e)));
+  assert.ok(errors.some((e) => /12 characters/.test(e)));
 });
 
 test('validateSignup values never include a client-supplied role/id (mass assignment whitelist)', () => {

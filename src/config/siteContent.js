@@ -622,7 +622,7 @@ const TABS = [
       {
         id: 'signup',
         title: 'Sign-up page',
-        description: 'The password rule shown to students always reflects the real validation (minimum 8 characters) and cannot be edited.',
+        description: 'The password rule shown to students always reflects the real validation (minimum 12 characters) and cannot be edited.',
         fields: [
           text('signup.heading', 'Heading', 'Create Account'),
           text('signup.description', 'Description', 'Join thousands of learners.'),

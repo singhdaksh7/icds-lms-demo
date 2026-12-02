@@ -1,3 +1,4 @@
+const { checkNewPassword } = require('./password.policy');
 function normalize(value) { return typeof value === 'string' ? value.trim() : ''; }
 function validEmail(email) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); }
 function validateProfile(body = {}) {
@@ -11,8 +12,7 @@ function validateProfile(body = {}) {
 function validatePasswordChange(body = {}) {
   const errors = [];
   if (typeof body.currentPassword !== 'string' || !body.currentPassword) errors.push('Current password is required.');
-  if (typeof body.newPassword !== 'string' || body.newPassword.length < 8) errors.push('New password must be at least 8 characters.');
-  if (body.newPassword !== body.confirmPassword) errors.push('New password confirmation does not match.');
+  errors.push(...checkNewPassword(body.newPassword, body.confirmPassword, { currentPassword: body.currentPassword }));
   return { errors };
 }
 module.exports = { validateProfile, validatePasswordChange };

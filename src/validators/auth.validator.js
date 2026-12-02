@@ -1,3 +1,4 @@
+const { checkNewPassword } = require('./password.policy');
 // Server-side validation for auth forms. Never trust HTML `required`/`type`
 // attributes alone. Each function returns { errors, values } where `errors`
 // is an array of human-readable messages and `values` are the non-sensitive
@@ -24,13 +25,7 @@ function validateSignup(body) {
     errors.push('Please enter a valid email address.');
   }
 
-  if (password.length < 8) {
-    errors.push('Password must be at least 8 characters long.');
-  }
-
-  if (password !== confirmPassword) {
-    errors.push('Passwords do not match.');
-  }
+  errors.push(...checkNewPassword(password, confirmPassword));
 
   // Password fields are never re-populated after a failed submission.
   return { errors, values: { name, email } };
@@ -68,18 +63,7 @@ function validateResetPassword(body) {
   const password = typeof body.password === 'string' ? body.password : '';
   const confirmPassword = typeof body.confirmPassword === 'string' ? body.confirmPassword : '';
 
-  const errors = [];
-
-  // Scoped to the reset flow only (not signup) — a higher bar is reasonable
-  // here since this is the moment a user is deliberately choosing a fresh
-  // password, without widening the change to the shared signup validator.
-  if (password.length < 12) {
-    errors.push('Password must be at least 12 characters long.');
-  }
-
-  if (password !== confirmPassword) {
-    errors.push('Passwords do not match.');
-  }
+  const errors = checkNewPassword(password, confirmPassword);
 
   return { errors, values: {} };
 }

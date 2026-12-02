@@ -1,4 +1,5 @@
 const express = require('express');
+const { forgotPasswordLimiter } = require('../middleware/passwordRateLimit');
 const router = express.Router();
 
 const authController = require('../controllers/auth.controller');
@@ -38,6 +39,7 @@ router.post('/auth/logout', doubleCsrfProtection, authController.postLogout);
 router.post(
   '/auth/forgot-password',
   authLimiter,
+  forgotPasswordLimiter,
   doubleCsrfProtection,
   requireGuest,
   authController.postForgotPassword

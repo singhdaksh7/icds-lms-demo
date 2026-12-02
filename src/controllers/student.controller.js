@@ -5,7 +5,7 @@ const orderService = require('../services/order.service');
 const { parsePage } = require('../lib/pagination');
 const { prisma } = require('../config/db');
 const { validateProfile, validatePasswordChange } = require('../validators/profile.validator');
-const { verifyPassword, hashPassword } = require('../lib/password');
+const authService = require('../services/auth.service');
 const certificateService = require('../services/certificate.service');
 const { computeDashboardSummary, pickContinueLearningEnrollment, courseStateLabel, courseButtonLabel } = require('../services/dashboard.service');
 
@@ -78,8 +78,47 @@ async function getDashboard(req, res, next) {
 
 function profilePage(req, res) { res.render('student/profile', { pageTitle: 'My Profile | ICDS', metaDescription: 'Manage your account.', errors: [], values: req.currentUser }); }
 async function updateProfile(req, res, next) { const { errors, values } = validateProfile(req.body); if (errors.length) return res.status(400).render('student/profile', { pageTitle: 'My Profile | ICDS', metaDescription: 'Manage your account.', errors, values }); try { const conflict = await prisma.user.findUnique({ where: { email: values.email } }); if (conflict && conflict.id !== req.currentUser.id) return res.status(409).render('student/profile', { pageTitle: 'My Profile | ICDS', metaDescription: 'Manage your account.', errors: ['That email is already in use.'], values }); await prisma.user.update({ where: { id: req.currentUser.id }, data: values }); req.flashSuccess('Profile updated.'); res.redirect('/student/profile'); } catch (e) { next(e); } }
-function securityPage(req, res) { res.render('student/security', { pageTitle: 'Security | ICDS', metaDescription: 'Change your password.', errors: [] }); }
-async function changePassword(req, res, next) { const { errors } = validatePasswordChange(req.body); if (errors.length) return res.status(400).render('student/security', { pageTitle: 'Security | ICDS', metaDescription: 'Change your password.', errors }); try { const user = await prisma.user.findUnique({ where: { id: req.currentUser.id } }); if (!user || !(await verifyPassword(req.body.currentPassword, user.passwordHash))) return res.status(400).render('student/security', { pageTitle: 'Security | ICDS', metaDescription: 'Change your password.', errors: ['Current password is incorrect.'] }); await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(req.body.newPassword) } }); req.flashSuccess('Password changed successfully.'); res.redirect('/student/security'); } catch (e) { next(e); } }
+async function renderSecurity(res, status, errors) {
+  const row = await prisma.user.findUnique({ where: { id: res.locals.currentUser.id }, select: { passwordChangedAt: true } });
+  return res.status(status).render('student/security', {
+    pageTitle: 'Security | ICDS',
+    metaDescription: 'Change your password.',
+    errors,
+    passwordChangedAt: row ? row.passwordChangedAt : null,
+  });
+}
+async function securityPage(req, res, next) { try { await renderSecurity(res, 200, []); } catch (e) { next(e); } }
+
+function regenerateSession(req) {
+  return new Promise((resolve, reject) => req.session.regenerate((err) => (err ? reject(err) : resolve())));
+}
+
+// The account is ALWAYS req.currentUser.id (from the server-side session).
+// userId / studentId / email in the body or query are never read.
+async function changePassword(req, res, next) {
+  try {
+    const { errors } = validatePasswordChange(req.body);
+    if (errors.length) return await renderSecurity(res, 400, errors);
+
+    const userId = req.currentUser.id;
+    const role = req.currentUser.role;
+    const ok = await authService.changePassword({
+      userId,
+      currentPassword: req.body.currentPassword,
+      newPassword: req.body.newPassword,
+    });
+    if (!ok) return await renderSecurity(res, 400, ['Current password is incorrect.']);
+
+    // authService.changePassword has destroyed EVERY session of this user
+    // (including this one's row). Start a fresh session id for this browser
+    // and sign it back in, so only this browser stays logged in.
+    await regenerateSession(req);
+    req.session.userId = userId;
+    req.session.role = role;
+    req.flashSuccess('Password changed successfully. Other devices have been signed out.');
+    res.redirect('/student/security');
+  } catch (e) { next(e); }
+}
 async function listCertificates(req, res, next) { try { const certificates = await prisma.certificate.findMany({ where: { userId: req.currentUser.id, status: 'ACTIVE' }, select: { id: true, certificateNumber: true, issuedAt: true, source: true, course: { select: { title: true } } }, orderBy: { issuedAt: 'desc' } }); res.render('student/certificates', { pageTitle: 'My Certificates | ICDS', metaDescription: 'Your issued certificates.', certificates }); } catch (e) { next(e); } }
 async function issueCertificate(req, res, next) { const courseId = Number(req.params.courseId); if (!Number.isInteger(courseId)) return res.status(404).render('public/404', { pageTitle: 'Not Found' }); try { const certificate = await certificateService.issueCertificate(req.currentUser.id, courseId); req.flashSuccess(`Certificate ${certificate.certificateNumber} is ready.`); res.redirect('/student/certificates'); } catch (e) { if (e.code === 'INELIGIBLE') { req.flashError(e.message); return res.redirect('/student/dashboard'); } next(e); } }
 async function downloadCertificate(req, res, next) { const id = Number(req.params.id); if (!Number.isInteger(id)) return res.status(404).render('public/404', { pageTitle: 'Not Found' }); try { const certificate = await prisma.certificate.findFirst({ where: { id, userId: req.currentUser.id, status: 'ACTIVE' }, include: { user: { select: { name: true } }, course: { include: { instructor: true } } } }); if (!certificate) return res.status(404).render('public/404', { pageTitle: 'Not Found' }); const pdf = await certificateService.certificateFile(certificate); const filename = `${certificate.course.slug}-certificate.pdf`.replace(/[^a-z0-9.-]/gi, '-'); res.type('application/pdf').set('Content-Disposition', `attachment; filename="${filename}"`).send(pdf); } catch (e) { next(e); } }

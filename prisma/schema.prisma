@@ -104,6 +104,8 @@ model User {
   name         String
   email        String     @unique
   passwordHash String
+  // Set whenever the user changes or resets their password; null = never changed since signup.
+  passwordChangedAt DateTime?
   role         UserRole   @default(STUDENT)
   status       UserStatus @default(ACTIVE)
   createdAt    DateTime   @default(now())

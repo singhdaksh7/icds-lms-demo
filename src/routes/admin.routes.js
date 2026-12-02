@@ -1,4 +1,5 @@
 const express = require('express');
+const { adminResetLinkLimiter } = require('../middleware/passwordRateLimit');
 const router = express.Router();
 
 const { requireRole } = require('../middleware/auth.middleware');
@@ -304,6 +305,8 @@ router.get('/students', studentController.listStudents);
 router.get('/students/:id', studentController.getStudentDetail);
 router.post('/students/:id/enroll', doubleCsrfProtection, studentController.enrollStudent);
 router.post('/students/:id/unenroll', doubleCsrfProtection, studentController.unenrollStudent);
+router.post('/users/:id/password-reset-link', adminResetLinkLimiter, doubleCsrfProtection, studentController.generateResetLink);
+router.post('/users/:id/send-password-reset', adminResetLinkLimiter, doubleCsrfProtection, studentController.sendPasswordReset);
 
 // --- Orders (read-only — payment state only ever comes from verified
 // Razorpay events, never a manual admin override) ---------------------------

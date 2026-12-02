@@ -804,8 +804,8 @@ test('login / signup / forgot / reset pages render admin copy; security wording 
 
   const signup = await render('public/signup-content.ejs', data);
   for (const t of ['Join us', 'Pick a password', 'Register']) assert.match(signup, new RegExp(t));
-  assert.match(signup, /min 8 characters/, 'the visible rule reflects the real validation');
-  assert.match(signup, /minlength="8"/);
+  assert.match(signup, /min 12 characters/, 'the visible rule reflects the real validation');
+  assert.match(signup, /minlength="12"/);
 
   const forgot = await render('public/forgot-password-content.ejs', data);
   assert.match(forgot, /Lost it/);

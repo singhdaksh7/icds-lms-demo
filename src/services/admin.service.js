@@ -85,6 +85,7 @@ async function getStudentDetailAdmin(id) {
       email: true,
       status: true,
       createdAt: true,
+      passwordChangedAt: true,
       enrollments: {
         include: { course: { include: { instructor: true } } },
         orderBy: { enrolledAt: 'desc' },

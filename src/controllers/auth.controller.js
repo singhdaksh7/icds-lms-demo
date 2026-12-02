@@ -1,3 +1,4 @@
+const { padResponseTime } = require('../lib/timing');
 const authService = require('../services/auth.service');
 const { AuthError } = authService;
 const {
@@ -156,10 +157,11 @@ function postLogout(req, res, next) {
 }
 
 async function postForgotPassword(req, res, next) {
+  const startedAt = Date.now();
   const { errors, values } = validateForgotPassword(req.body);
 
   const genericMessage =
-    'If an account exists for this email, a password reset link has been sent.';
+    'If an account exists for this email, password reset instructions have been sent.';
 
   if (errors.length > 0) {
     return res.status(400).render('public/forgot-password', {
@@ -184,7 +186,11 @@ async function postForgotPassword(req, res, next) {
         console.log(`[dev] Password reset URL for ${result.user.email}: ${resetUrl}`);
       }
 
-      await authService.sendPasswordResetEmail(result.user.email, resetUrl);
+      // Not awaited: an existing account must not answer measurably slower
+      // than an unknown one (the mailer never throws; it returns a result).
+      authService
+        .sendPasswordResetEmail(result.user.email, resetUrl, { expiresInMinutes: result.expiresInMinutes })
+        .catch((e) => console.error('password reset email failed:', e.message));
     }
   } catch (err) {
     // Anti-enumeration: a failure here (lookup error, email send error,
@@ -194,6 +200,9 @@ async function postForgotPassword(req, res, next) {
     // success message below.
     console.error('postForgotPassword: error while processing reset request:', err);
   }
+
+  // Equalise timing: known and unknown emails take about the same time.
+  await padResponseTime(startedAt);
 
   req.flashSuccess(genericMessage);
   res.redirect('/forgot-password');
@@ -215,7 +224,7 @@ async function postResetPassword(req, res, next) {
 
   try {
     await authService.resetPassword(token, req.body.password);
-    req.flashSuccess('Password updated successfully. Please log in with your new password.');
+    req.flashSuccess('Password changed successfully. Please log in with your new password.');
     res.redirect('/login');
   } catch (err) {
     if (err instanceof AuthError) {

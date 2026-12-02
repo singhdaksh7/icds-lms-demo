@@ -15,8 +15,8 @@ function sanitizeHeaderValue(value) {
   return String(value == null ? '' : value).replace(/[\r\n]+/g, ' ').trim();
 }
 
-async function sendPasswordResetEmail(toEmail, resetUrl) {
-  const { subject, html, text } = templates.passwordReset({ resetUrl });
+async function sendPasswordResetEmail(toEmail, resetUrl, opts = {}) {
+  const { subject, html, text } = templates.passwordReset({ resetUrl, ...opts });
   return mailer.sendMail({ to: sanitizeHeaderValue(toEmail), subject: sanitizeHeaderValue(subject), html, text });
 }
 

@@ -1,1 +1,54 @@
-<section class="section-space"><div class="container" style="max-width:720px"><h1 class="section-title">Security</h1><% if(errors.length){ %><div class="alert alert-danger"><%= errors.join(' ') %></div><% } %><form method="POST" action="/student/security/password" class="mt-4"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><div class="mb-3"><label class="form-label">Current password</label><input class="form-control" type="password" name="currentPassword" required></div><div class="mb-3"><label class="form-label">New password</label><input class="form-control" type="password" name="newPassword" minlength="8" required></div><div class="mb-3"><label class="form-label">Confirm new password</label><input class="form-control" type="password" name="confirmPassword" minlength="8" required></div><button class="auth-submit">Change Password</button></form></div></section>
+<section class="section-space">
+  <div class="container" style="max-width:720px">
+    <h1 class="section-title">Security</h1>
+    <p class="text-muted mb-1">
+      Password last changed:
+      <strong><%= passwordChangedAt ? new Date(passwordChangedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : 'not changed since sign-up' %></strong>
+    </p>
+
+    <% if (errors && errors.length) { %>
+      <div class="alert alert-danger mt-3" role="alert">
+        <ul class="mb-0 ps-3"><% errors.forEach(function (e) { %><li><%= e %></li><% }) %></ul>
+      </div>
+    <% } %>
+
+    <form method="POST" action="/student/security/password" class="mt-4" id="password-form" autocomplete="off" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+      <div class="mb-3">
+        <label class="form-label" for="currentPassword">Current password</label>
+        <input class="form-control" type="password" id="currentPassword" name="currentPassword" autocomplete="current-password" required>
+      </div>
+
+      <div class="mb-2">
+        <label class="form-label" for="newPassword">New password</label>
+        <input class="form-control" type="password" id="newPassword" name="newPassword" autocomplete="new-password" minlength="12" maxlength="128" required aria-describedby="pw-help">
+        <div class="progress mt-2" style="height:6px" aria-hidden="true">
+          <div id="pw-meter" class="progress-bar" role="progressbar" style="width:0%"></div>
+        </div>
+        <div id="pw-strength" class="small mt-1" aria-live="polite">Strength: enter a password</div>
+      </div>
+
+      <ul id="pw-help" class="small text-muted ps-3 mb-3">
+        <li data-rule="length">At least 12 characters</li>
+        <li data-rule="match">Both new password fields match</li>
+        <li data-rule="different">Different from your current password</li>
+      </ul>
+      <p class="small text-muted">Tip: a long passphrase of several unrelated words is stronger and easier to remember than a short, complicated password. Don't reuse a password from another site.</p>
+
+      <div class="mb-3">
+        <label class="form-label" for="confirmPassword">Confirm new password</label>
+        <input class="form-control" type="password" id="confirmPassword" name="confirmPassword" autocomplete="new-password" minlength="12" maxlength="128" required>
+      </div>
+
+      <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" id="pw-show">
+        <label class="form-check-label small" for="pw-show">Show passwords</label>
+      </div>
+
+      <button class="auth-submit" type="submit">Change Password</button>
+      <p class="small text-muted mt-2 mb-0">Changing your password signs you out of all other devices.</p>
+    </form>
+  </div>
+</section>
+<script src="/js/password-strength.js" defer></script>
