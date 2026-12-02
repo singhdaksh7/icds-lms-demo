@@ -19,7 +19,6 @@ const changePasswordLimiter = rateLimit({
   max: 5,
   skipSuccessfulRequests: true,
   keyGenerator: (req) => `${(req.session && req.session.userId) || 'anon'}|${req.ip}`,
-  validate: { keyGeneratorIpFallback: false },
   handler: (req, res) =>
     res.status(429).render('student/security', {
       pageTitle: 'Security | ICDS',
@@ -34,7 +33,6 @@ const adminResetLinkLimiter = rateLimit({
   ...base,
   max: 20,
   keyGenerator: (req) => `${(req.session && req.session.userId) || 'anon'}|${req.ip}`,
-  validate: { keyGeneratorIpFallback: false },
   handler: (req, res) => {
     req.flashError('Too many reset links sent recently. Please wait a few minutes.');
     res.redirect(`/admin/students/${parseInt(req.params.id, 10) || ''}`);
